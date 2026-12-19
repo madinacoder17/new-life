@@ -3,31 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Street Style Sim</title>
+  <title>Street Style Sim 3D</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, sans-serif;
-      background: #141622;
+      background: #121420;
       color: #fff;
       display: flex;
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 10px;
-      gap: 10px;
+      padding: 8px;
+      gap: 8px;
     }
     .hud {
       width: 100%;
-      max-width: 720px;
+      max-width: 820px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      background: #202438;
-      padding: 10px 14px;
+      background: #1f2438;
+      padding: 9px 12px;
       border-radius: 14px;
     }
     .coins { font-weight: 700; color: #ffd166; font-size: 16px; }
@@ -35,72 +35,135 @@
     button {
       border: 0;
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 8px 11px;
       font-weight: 600;
       cursor: pointer;
       background: #333958;
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
       touch-action: manipulation;
     }
-    button.active { background: #7c5cff; }
-    button:disabled { opacity: 0.5; cursor: default; }
+    button.active { background: #8b5cf6; }
+    button:disabled { opacity: 0.45; cursor: default; }
+
     .stage-wrap {
       position: relative;
       width: 100%;
-      max-width: 720px;
-      border-radius: 16px;
+      max-width: 820px;
+      height: 62vh;
+      min-height: 360px;
+      border-radius: 18px;
       overflow: hidden;
-      background: #87ceeb;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      background: #7dd3fc;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.4);
     }
-    canvas { display: block; width: 100%; height: auto; }
+    #view3d { width: 100%; height: 100%; display: block; }
+    #gameCanvas {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #1e1b4b;
+    }
+
     .panel {
       display: none;
       position: absolute;
-      inset: 12px;
-      background: rgba(20, 22, 34, 0.96);
+      inset: 10px;
+      background: rgba(18, 20, 32, 0.96);
       border-radius: 14px;
-      padding: 14px;
+      padding: 12px;
       overflow-y: auto;
+      z-index: 10;
     }
     .panel.open { display: block; }
+    .section-title { margin-top: 12px; font-size: 13px; color: #cbd5e1; font-weight: 700; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
       gap: 10px;
-      margin-top: 10px;
+      margin-top: 8px;
     }
     .card {
-      background: #252a42;
+      background: #252b44;
       border-radius: 12px;
       padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       align-items: center;
       text-align: center;
+      font-size: 13px;
     }
-    .swatch {
+    .dress-preview {
       width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 3px solid #fff;
+      height: 52px;
+      border-radius: 12px 12px 24px 24px;
+      border: 2px solid #fff;
     }
-    .controls {
+    .row-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .hair-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: -1px;
+      border: 1px solid #fff;
+    }
+
+    .bottom-bar {
       width: 100%;
-      max-width: 720px;
+      max-width: 820px;
       display: flex;
       justify-content: space-between;
-      gap: 10px;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px;
     }
-    .controls button { flex: 1; padding: 14px; font-size: 18px; }
+    .joy-base {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+      border: 2px solid rgba(255,255,255,0.28);
+      touch-action: none;
+      flex-shrink: 0;
+    }
+    .joy-stick {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      left: 34px;
+      top: 34px;
+      background: #8b5cf6;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      pointer-events: none;
+    }
+    .action-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      max-width: 260px;
+    }
+    .action-btn { padding: 13px; font-size: 15px; background: #ec4899; }
+    .hint { font-size: 12px; color: #cbd5e1; text-align: right; }
+
     .toast {
       position: fixed;
       bottom: 18px;
       left: 50%;
       transform: translateX(-50%);
-      background: #7c5cff;
+      background: #8b5cf6;
       color: #fff;
       padding: 8px 16px;
       border-radius: 999px;
@@ -111,149 +174,365 @@
       z-index: 50;
     }
     .toast.show { opacity: 1; }
-    #errBox {
-      display: none;
-      width: 100%;
-      max-width: 720px;
-      background: #4c1d24;
-      color: #fecdd3;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      word-break: break-word;
-    }
   </style>
 </head>
 <body>
-  <div id="errBox"></div>
-
   <div class="hud">
-    <div class="coins">🪙 <span id="coinCount">15</span></div>
+    <div class="coins">🪙 <span id="coinCount">35</span></div>
     <div class="tabs">
-      <button type="button" id="tab-street" class="active" data-mode="street">Улица</button>
+      <button type="button" id="tab-city" class="active" data-mode="city">Город 3D</button>
       <button type="button" id="tab-wardrobe" data-mode="wardrobe">Гардероб</button>
       <button type="button" id="tab-shop" data-mode="shop">Магазин</button>
-      <button type="button" id="tab-game" data-mode="game">Мини-игра</button>
+      <button type="button" id="tab-game" data-mode="game">Монетки</button>
     </div>
   </div>
 
   <div class="stage-wrap">
-    <canvas id="canvas" width="720" height="380"></canvas>
+    <div id="view3d"></div>
+    <canvas id="gameCanvas" width="820" height="460"></canvas>
 
     <div id="panel-wardrobe" class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Гардероб</strong>
-        <button type="button" data-mode="street">На улицу</button>
+        <strong>Стиль, лицо и волосы</strong>
+        <button type="button" data-mode="city">В город</button>
       </div>
+      <div class="section-title">Выражение лица</div>
+      <div class="row-opts" id="faceButtons"></div>
+      <div class="section-title">Причёска</div>
+      <div class="row-opts" id="hairStyleButtons"></div>
+      <div class="section-title">Цвет волос</div>
+      <div class="row-opts" id="hairColorButtons"></div>
+      <div class="section-title">Платья в гардеробе</div>
       <div id="wardrobeGrid" class="grid"></div>
     </div>
 
     <div id="panel-shop" class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Магазин одежды</strong>
-        <button type="button" data-mode="street">На улицу</button>
+        <strong>Бутик платьев</strong>
+        <button type="button" data-mode="city">В город</button>
       </div>
       <div id="shopGrid" class="grid"></div>
     </div>
   </div>
 
-  <div class="controls" id="streetControls">
-    <button type="button" id="btnLeft">◀</button>
-    <button type="button" id="btnInteract">Войти / Играть</button>
-    <button type="button" id="btnRight">▶</button>
+  <div class="bottom-bar">
+    <div class="joy-base" id="joyBase">
+      <div class="joy-stick" id="joyStick"></div>
+    </div>
+    <div class="action-col">
+      <button type="button" class="action-btn" id="btnInteract">Зайти / Действие</button>
+      <div class="hint" id="zoneHint">Подойди к зданию в городе</div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script>
-    window.addEventListener('error', (e) => {
-      const box = document.getElementById('errBox');
-      box.style.display = 'block';
-      box.textContent = 'Ошибка скрипта: ' + (e.message || e);
-    });
-
-    const ITEMS = [
-      { id: 'basic', name: 'Базовый топ', price: 0, color: '#ff6b6b', hat: null },
-      { id: 'hoodie', name: 'Белая зипка', price: 25, color: '#f1f5f9', hat: null },
-      { id: 'lilac', name: 'Сиреневый сет', price: 45, color: '#a855f7', hat: '#d8b4fe' },
-      { id: 'mint', name: 'Мятный худи', price: 70, color: '#34d399', hat: '#a7f3d0' },
-      { id: 'star', name: 'Звёздный лук', price: 110, color: '#f59e0b', hat: '#fde68a' }
+    const DRESSES = [
+      { id: 'rose_midi', name: 'Пудровое миди', price: 0, color: '#f9a8d4', trim: '#fdf2f8' },
+      { id: 'sky_ball', name: 'Небесное платье', price: 25, color: '#38bdf8', trim: '#e0f2fe' },
+      { id: 'lilac_princess', name: 'Сиреневый вечер', price: 45, color: '#a855f7', trim: '#f3e8ff' },
+      { id: 'mint_tea', name: 'Мятный сарафан', price: 70, color: '#34d399', trim: '#ecfdf5' },
+      { id: 'gold_gala', name: 'Золотой гала', price: 110, color: '#f59e0b', trim: '#fef3c7' }
     ];
 
-    let memoryState = { coins: 15, owned: ['basic'], equipped: 'basic' };
+    const FACES = [
+      { id: 'smile', label: '😊 Улыбка' },
+      { id: 'wink', label: '😉 Подмиг' },
+      { id: 'surprised', label: '😮 Вау' },
+      { id: 'stars', label: '🤩 Звёзды' }
+    ];
+
+    const HAIR_STYLES = [
+      { id: 'bob', label: 'Каре' },
+      { id: 'twintails', label: 'Хвостики' },
+      { id: 'ponytail', label: 'Высокий хвост' }
+    ];
+
+    const HAIR_COLORS = [
+      { id: '#1e1b4b', label: 'Тёмный' },
+      { id: '#7c2d12', label: 'Каштан' },
+      { id: '#facc15', label: 'Блонд' },
+      { id: '#c084fc', label: 'Сирень' },
+      { id: '#fb7185', label: 'Сакура' }
+    ];
+
+    const ZONES = [
+      { name: 'Гардероб', x: -16, z: -12, mode: 'wardrobe', color: 0xa855f7, w: 9, h: 8, d: 8 },
+      { name: 'Бутик платьев', x: -4, z: -13, mode: 'shop', color: 0xec4899, w: 10, h: 9, d: 8 },
+      { name: 'ТЦ «Галактика»', x: 11, z: -13, mode: 'shop', color: 0x3b82f6, w: 14, h: 12, d: 10 },
+      { name: 'Кафе «Облако»', x: -16, z: 8, mode: 'game', color: 0xf59e0b, w: 9, h: 7, d: 8 },
+      { name: 'Ресторан «Сакура»', x: 12, z: 7, mode: 'game', color: 0xf43f5e, w: 11, h: 8, d: 9 }
+    ];
+
+    const defaultState = {
+      coins: 35,
+      owned: ['rose_midi'],
+      equipped: 'rose_midi',
+      face: 'smile',
+      hairStyle: 'twintails',
+      hairColor: '#1e1b4b'
+    };
     function loadState() {
       try {
-        const raw = localStorage.getItem('streetSimState');
+        const raw = localStorage.getItem('streetSim3dState');
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.owned)) return parsed;
+          const p = JSON.parse(raw);
+          if (p && Array.isArray(p.owned)) return { ...defaultState, ...p };
         }
       } catch (_) {}
-      return memoryState;
+      return { ...defaultState };
     }
-
     const state = loadState();
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    let mode = 'street';
-    let playerX = 140;
-    let moveDir = 0;
-    const keys = {};
-
-    let gameActive = false;
-    let gameTimer = 15;
-    let gameScore = 0;
-    let basketX = 330;
-    let drops = [];
-    let lastDrop = 0;
 
     function save() {
-      memoryState = state;
-      try { localStorage.setItem('streetSimState', JSON.stringify(state)); } catch (_) {}
+      try { localStorage.setItem('streetSim3dState', JSON.stringify(state)); } catch (_) {}
       document.getElementById('coinCount').textContent = state.coins;
     }
 
-    function showToast(text) {
+    function showToast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = text;
+      el.textContent = msg;
       el.classList.add('show');
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.remove('show'), 1600);
     }
 
-    function setMode(next) {
-      mode = next;
-      ['street', 'wardrobe', 'shop', 'game'].forEach((m) => {
-        const tab = document.getElementById('tab-' + m);
-        if (tab) tab.classList.toggle('active', m === next);
-      });
-      document.getElementById('panel-wardrobe').classList.toggle('open', next === 'wardrobe');
-      document.getElementById('panel-shop').classList.toggle('open', next === 'shop');
-      document.getElementById('streetControls').style.display = next === 'street' ? 'flex' : 'none';
+    // --- 3D СЦЕНА ---
+    const container = document.getElementById('view3d');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x93c5fd);
+    scene.fog = new THREE.Fog(0x93c5fd, 35, 95);
 
-      if (next === 'wardrobe') renderWardrobe();
-      if (next === 'shop') renderShop();
-      if (next === 'game') startMiniGame();
-      else gameActive = false;
+    const camera = new THREE.PerspectiveCamera(55, container.clientWidth / container.clientHeight, 0.1, 160);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x475569, 1.15));
+    const sun = new THREE.DirectionalLight(0xfffbeb, 0.9);
+    sun.position.set(18, 28, 16);
+    scene.add(sun);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(120, 120),
+      new THREE.MeshLambertMaterial({ color: 0x64748b })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const roadH = new THREE.Mesh(new THREE.PlaneGeometry(120, 10), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+    roadH.rotation.x = -Math.PI / 2;
+    roadH.position.y = 0.02;
+    scene.add(roadH);
+
+    const roadV = new THREE.Mesh(new THREE.PlaneGeometry(10, 120), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+    roadV.rotation.x = -Math.PI / 2;
+    roadV.position.y = 0.03;
+    scene.add(roadV);
+
+    function makeSign(text) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, c.width - 12, c.height - 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, c.width / 2, c.height / 2);
+      const tex = new THREE.CanvasTexture(c);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 1.8),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+      );
+      return mesh;
+    }
+
+    const signs = [];
+    function addBuilding(x, z, w, h, d, color, label) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshLambertMaterial({ color })
+      );
+      m.position.set(x, h / 2, z);
+      scene.add(m);
+      if (label) {
+        const sign = makeSign(label);
+        sign.position.set(x, h + 1.6, z);
+        scene.add(sign);
+        signs.push(sign);
+      }
+    }
+
+    ZONES.forEach((z) => addBuilding(z.x, z.z, z.w, z.h, z.d, z.color, z.name));
+    [
+      [-28, -22, 10, 14, 10, 0x94a3b8],
+      [0, -28, 12, 16, 10, 0x6366f1],
+      [28, -22, 11, 13, 10, 0x14b8a6],
+      [-28, 18, 10, 11, 10, 0xf97316],
+      [26, 22, 12, 15, 11, 0x8b5cf6],
+      [-6, 26, 13, 10, 9, 0x06b6d4]
+    ].forEach((b) => addBuilding(...b));
+
+    // Персонаж
+    const player = new THREE.Group();
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.85, 0.32), new THREE.MeshLambertMaterial({ color: 0xfde2c4 }));
+    legL.position.set(-0.24, 0.425, 0);
+    const legR = legL.clone();
+    legR.position.x = 0.24;
+
+    const dressMat = new THREE.MeshLambertMaterial({ color: 0xf9a8d4 });
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.05, 1.25, 16), dressMat);
+    skirt.position.set(0, 1.35, 0);
+    const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, 0.7, 14), dressMat);
+    bodice.position.set(0, 2.15, 0);
+
+    const armMat = new THREE.MeshLambertMaterial({ color: 0xfde2c4 });
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.24), armMat);
+    armL.position.set(-0.62, 2.05, 0);
+    const armR = armL.clone();
+    armR.position.x = 0.62;
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 20), armMat);
+    head.position.set(0, 3.05, 0);
+
+    // Волосы / причёски
+    const hairMat = new THREE.MeshLambertMaterial({ color: 0x1e1b4b });
+    const hairGroup = new THREE.Group();
+    hairGroup.position.set(0, 3.05, 0);
+
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.58, 18, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+    hairCap.rotation.x = -0.25;
+
+    const bobBack = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.64, 0.75, 14), hairMat);
+    bobBack.position.set(0, -0.22, -0.12);
+
+    const tailL = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.05, 10), hairMat);
+    tailL.position.set(-0.68, -0.25, -0.05);
+    tailL.rotation.z = 0.28;
+    const tailR = tailL.clone();
+    tailR.position.x = 0.68;
+    tailR.rotation.z = -0.28;
+
+    const pony = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.25, 12), hairMat);
+    pony.position.set(0, 0.22, -0.68);
+    pony.rotation.x = -0.85;
+
+    hairGroup.add(hairCap, bobBack, tailL, tailR, pony);
+
+    const faceCanvas = document.createElement('canvas');
+    faceCanvas.width = 256;
+    faceCanvas.height = 256;
+    const faceCtx = faceCanvas.getContext('2d');
+    const faceTex = new THREE.CanvasTexture(faceCanvas);
+    const facePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.82, 0.62),
+      new THREE.MeshBasicMaterial({ map: faceTex, transparent: true })
+    );
+    facePlane.position.set(0, 3.06, 0.56);
+
+    player.add(legL, legR, skirt, bodice, armL, armR, head, hairGroup, facePlane);
+    scene.add(player);
+
+    function drawFaceTexture() {
+      faceCtx.clearRect(0, 0, 256, 256);
+      faceCtx.fillStyle = '#1e293b';
+      if (state.face === 'stars') {
+        faceCtx.font = 'bold 54px sans-serif';
+        faceCtx.fillText('★', 44, 125);
+        faceCtx.fillText('★', 162, 125);
+      } else if (state.face === 'wink') {
+        faceCtx.beginPath(); faceCtx.arc(76, 110, 16, 0, Math.PI * 2); faceCtx.fill();
+        faceCtx.lineWidth = 10; faceCtx.beginPath(); faceCtx.moveTo(156, 110); faceCtx.lineTo(202, 110); faceCtx.stroke();
+      } else {
+        faceCtx.beginPath(); faceCtx.arc(76, 110, 16, 0, Math.PI * 2); faceCtx.fill();
+        faceCtx.beginPath(); faceCtx.arc(180, 110, 16, 0, Math.PI * 2); faceCtx.fill();
+      }
+      faceCtx.strokeStyle = '#be185d';
+      faceCtx.lineWidth = 10;
+      faceCtx.beginPath();
+      if (state.face === 'surprised') {
+        faceCtx.arc(128, 178, 18, 0, Math.PI * 2);
+      } else {
+        faceCtx.arc(128, 152, 42, 0.15 * Math.PI, 0.85 * Math.PI);
+      }
+      faceCtx.stroke();
+      faceTex.needsUpdate = true;
+    }
+
+    function applyAppearance() {
+      const d = DRESSES.find((x) => x.id === state.equipped) || DRESSES[0];
+      dressMat.color.set(d.color);
+      hairMat.color.set(state.hairColor);
+      bobBack.visible = state.hairStyle === 'bob';
+      tailL.visible = tailR.visible = state.hairStyle === 'twintails';
+      pony.visible = state.hairStyle === 'ponytail';
+      drawFaceTexture();
+    }
+
+    // --- UI ---
+    function renderAppearanceControls() {
+      const fBox = document.getElementById('faceButtons');
+      fBox.innerHTML = '';
+      FACES.forEach((f) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = f.label;
+        b.className = state.face === f.id ? 'active' : '';
+        b.addEventListener('click', () => { state.face = f.id; save(); applyAppearance(); renderAppearanceControls(); });
+        fBox.appendChild(b);
+      });
+
+      const sBox = document.getElementById('hairStyleButtons');
+      sBox.innerHTML = '';
+      HAIR_STYLES.forEach((s) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = s.label;
+        b.className = state.hairStyle === s.id ? 'active' : '';
+        b.addEventListener('click', () => { state.hairStyle = s.id; save(); applyAppearance(); renderAppearanceControls(); });
+        sBox.appendChild(b);
+      });
+
+      const cBox = document.getElementById('hairColorButtons');
+      cBox.innerHTML = '';
+      HAIR_COLORS.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.innerHTML = `<span class="hair-dot" style="background:${c.id}"></span>${c.label}`;
+        b.className = state.hairColor === c.id ? 'active' : '';
+        b.addEventListener('click', () => { state.hairColor = c.id; save(); applyAppearance(); renderAppearanceControls(); });
+        cBox.appendChild(b);
+      });
     }
 
     function renderWardrobe() {
+      renderAppearanceControls();
       const grid = document.getElementById('wardrobeGrid');
       grid.innerHTML = '';
-      ITEMS.filter((i) => state.owned.includes(i.id)).forEach((item) => {
-        const active = state.equipped === item.id;
+      DRESSES.filter((d) => state.owned.includes(d.id)).forEach((d) => {
+        const active = state.equipped === d.id;
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
-          <div class="swatch" style="background:${item.color}"></div>
-          <div>${item.name}</div>
+          <div class="dress-preview" style="background:${d.color};border-color:${d.trim}"></div>
+          <div>${d.name}</div>
           <button type="button" ${active ? 'disabled' : ''}>${active ? 'Надето' : 'Надеть'}</button>
         `;
         card.querySelector('button').addEventListener('click', () => {
-          state.equipped = item.id;
+          state.equipped = d.id;
           save();
+          applyAppearance();
           renderWardrobe();
-          showToast('Надето: ' + item.name);
+          showToast('Надето: ' + d.name);
         });
         grid.appendChild(card);
       });
@@ -262,190 +541,202 @@
     function renderShop() {
       const grid = document.getElementById('shopGrid');
       grid.innerHTML = '';
-      ITEMS.forEach((item) => {
-        const owned = state.owned.includes(item.id);
+      DRESSES.forEach((d) => {
+        const owned = state.owned.includes(d.id);
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
-          <div class="swatch" style="background:${item.color}"></div>
-          <div>${item.name}</div>
-          <div>${owned ? 'Куплено' : '🪙 ' + item.price}</div>
-          <button type="button" ${owned || state.coins < item.price ? 'disabled' : ''}>
-            ${owned ? 'В гардеробе' : 'Купить'}
+          <div class="dress-preview" style="background:${d.color};border-color:${d.trim}"></div>
+          <div>${d.name}</div>
+          <div>${owned ? 'В гардеробе' : '🪙 ' + d.price}</div>
+          <button type="button" ${owned || state.coins < d.price ? 'disabled' : ''}>
+            ${owned ? 'Куплено' : 'Купить'}
           </button>
         `;
         card.querySelector('button').addEventListener('click', () => {
-          if (owned || state.coins < item.price) return;
-          state.coins -= item.price;
-          state.owned.push(item.id);
-          state.equipped = item.id;
+          if (owned || state.coins < d.price) return;
+          state.coins -= d.price;
+          state.owned.push(d.id);
+          state.equipped = d.id;
           save();
+          applyAppearance();
           renderShop();
-          showToast('Куплено: ' + item.name);
+          showToast('Куплено: ' + d.name);
         });
         grid.appendChild(card);
       });
     }
 
-    function startMiniGame() {
+    // --- МИНИ-ИГРА ---
+    const gameCanvas = document.getElementById('gameCanvas');
+    const gctx = gameCanvas.getContext('2d');
+    let mode = 'city';
+    let gameActive = false;
+    let gameTimer = 20;
+    let gameScore = 0;
+    let basketX = 360;
+    let drops = [];
+    let spawnAcc = 0;
+
+    function startGame() {
       gameActive = true;
-      gameTimer = 15;
+      gameTimer = 20;
       gameScore = 0;
       drops = [];
-      basketX = canvas.width / 2 - 42;
-      showToast('Лови монетки 15 секунд!');
+      basketX = gameCanvas.width / 2 - 55;
+      showToast('Двигай джойстиком влево/вправо и лови монетки!');
     }
 
-    function interact() {
-      if (playerX < 230) setMode('wardrobe');
-      else if (playerX < 470) setMode('shop');
-      else setMode('game');
-    }
-
-    function drawCharacter(x, y, outfit) {
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x - 14, y - 28, 10, 28);
-      ctx.fillRect(x + 4, y - 28, 10, 28);
-      ctx.fillStyle = outfit.color;
-      ctx.fillRect(x - 18, y - 68, 36, 42);
-      ctx.fillStyle = '#fde2c4';
-      ctx.beginPath();
-      ctx.arc(x, y - 86, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(x - 7, y - 89, 4, 6);
-      ctx.fillRect(x + 4, y - 89, 4, 6);
-      if (outfit.hat) {
-        ctx.fillStyle = outfit.hat;
-        ctx.fillRect(x - 19, y - 106, 38, 10);
-      }
-    }
-
-    function drawStreet() {
-      ctx.fillStyle = '#87ceeb';
-      ctx.fillRect(0, 0, canvas.width, 290);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(0, 290, canvas.width, 90);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(0, 280, canvas.width, 16);
-
-      const zones = [
-        { x: 60, w: 150, color: '#a855f7', label: 'ГАРДЕРОБ' },
-        { x: 285, w: 160, color: '#ec4899', label: 'МАГАЗИН' },
-        { x: 515, w: 150, color: '#0ea5e9', label: 'АРКАДА' }
-      ];
-      zones.forEach((z) => {
-        ctx.fillStyle = z.color;
-        ctx.fillRect(z.x, 120, z.w, 160);
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 14px system-ui';
-        ctx.fillText(z.label, z.x + 22, 150);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(z.x + z.w / 2 - 22, 205, 44, 75);
+    function setMode(next) {
+      mode = next;
+      ['city', 'wardrobe', 'shop', 'game'].forEach((m) => {
+        const t = document.getElementById('tab-' + m);
+        if (t) t.classList.toggle('active', m === next);
       });
-
-      const outfit = ITEMS.find((i) => i.id === state.equipped) || ITEMS[0];
-      drawCharacter(playerX, 300, outfit);
+      document.getElementById('panel-wardrobe').classList.toggle('open', next === 'wardrobe');
+      document.getElementById('panel-shop').classList.toggle('open', next === 'shop');
+      gameCanvas.style.display = next === 'game' ? 'block' : 'none';
+      if (next === 'wardrobe') renderWardrobe();
+      if (next === 'shop') renderShop();
+      if (next === 'game') startGame();
+      else gameActive = false;
     }
 
-    function drawMiniGame(dt) {
-      ctx.fillStyle = '#1e1b4b';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // --- ДЖОЙСТИК ---
+    const joyBase = document.getElementById('joyBase');
+    const joyStick = document.getElementById('joyStick');
+    let joyX = 0, joyY = 0, joyPointerId = null;
 
-      if (gameActive) {
-        gameTimer -= dt;
-        lastDrop += dt;
-        if (lastDrop > 0.55) {
-          lastDrop = 0;
-          drops.push({ x: 30 + Math.random() * (canvas.width - 60), y: -16, v: 150 + Math.random() * 120 });
+    function updateJoy(clientX, clientY) {
+      const r = joyBase.getBoundingClientRect();
+      const maxR = 34;
+      let dx = clientX - (r.left + r.width / 2);
+      let dy = clientY - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyX = dx / maxR;
+      joyY = dy / maxR;
+    }
+    function resetJoy() {
+      joyPointerId = null;
+      joyX = 0; joyY = 0;
+      joyStick.style.transform = 'translate(0px, 0px)';
+    }
+    joyBase.addEventListener('pointerdown', (e) => {
+      joyPointerId = e.pointerId;
+      joyBase.setPointerCapture(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointermove', (e) => {
+      if (e.pointerId === joyPointerId) updateJoy(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointerup', resetJoy);
+    joyBase.addEventListener('pointercancel', resetJoy);
+
+    function nearestZone() {
+      let best = null, bestD = 9;
+      ZONES.forEach((z) => {
+        const d = Math.hypot(player.position.x - z.x, player.position.z - (z.z + z.d / 2 + 1.5));
+        if (d < bestD) { bestD = d; best = z; }
+      });
+      return best;
+    }
+
+    document.getElementById('btnInteract').addEventListener('click', () => {
+      if (mode === 'game') { setMode('city'); return; }
+      const z = nearestZone();
+      if (z) setMode(z.mode);
+      else showToast('Подойди ближе к зданию');
+    });
+    document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    let last = performance.now();
+    let walkPhase = 0;
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      if (mode === 'city') {
+        const speed = 10.5;
+        player.position.x = Math.max(-34, Math.min(34, player.position.x + joyX * speed * dt));
+        player.position.z = Math.max(-30, Math.min(30, player.position.z + joyY * speed * dt));
+
+        const moving = Math.hypot(joyX, joyY) > 0.1;
+        if (moving) {
+          player.rotation.y = Math.atan2(joyX, joyY);
+          walkPhase += dt * 11;
+          legL.rotation.x = Math.sin(walkPhase) * 0.6;
+          legR.rotation.x = -Math.sin(walkPhase) * 0.6;
+          armL.rotation.x = -Math.sin(walkPhase) * 0.5;
+          armR.rotation.x = Math.sin(walkPhase) * 0.5;
+        } else {
+          legL.rotation.x = legR.rotation.x = armL.rotation.x = armR.rotation.x = 0;
         }
 
-        const dir = moveDir || (keys['ArrowLeft'] || keys['KeyA'] ? -1 : keys['ArrowRight'] || keys['KeyD'] ? 1 : 0);
-        basketX = Math.max(0, Math.min(canvas.width - 84, basketX + dir * 340 * dt));
+        signs.forEach((s) => s.lookAt(camera.position));
 
-        for (let i = drops.length - 1; i >= 0; i--) {
-          const d = drops[i];
-          d.y += d.v * dt;
-          if (d.y > canvas.height - 54 && d.x > basketX && d.x < basketX + 84) {
-            gameScore += 5;
-            drops.splice(i, 1);
-          } else if (d.y > canvas.height + 20) {
-            drops.splice(i, 1);
+        camera.position.lerp(new THREE.Vector3(player.position.x, 8.5, player.position.z + 12.5), 0.12);
+        camera.lookAt(player.position.x, 2.0, player.position.z - 1);
+
+        const z = nearestZone();
+        document.getElementById('zoneHint').textContent = z ? `Рядом: ${z.name}` : 'Подойди к зданию в городе';
+        renderer.render(scene, camera);
+      } else if (mode === 'game') {
+        gctx.fillStyle = '#1e1b4b';
+        gctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+        if (gameActive) {
+          gameTimer -= dt;
+          spawnAcc += dt;
+          if (spawnAcc > 0.5) {
+            spawnAcc = 0;
+            drops.push({ x: 35 + Math.random() * (gameCanvas.width - 70), y: -18, v: 170 + Math.random() * 120 });
+          }
+          basketX = Math.max(0, Math.min(gameCanvas.width - 110, basketX + joyX * 480 * dt));
+
+          for (let i = drops.length - 1; i >= 0; i--) {
+            const d = drops[i];
+            d.y += d.v * dt;
+            if (d.y > gameCanvas.height - 68 && d.x > basketX && d.x < basketX + 110) {
+              gameScore += 5;
+              drops.splice(i, 1);
+            } else if (d.y > gameCanvas.height + 24) {
+              drops.splice(i, 1);
+            }
+          }
+          if (gameTimer <= 0) {
+            gameActive = false;
+            state.coins += gameScore;
+            save();
+            showToast(`+${gameScore} 🪙 начислено!`);
           }
         }
 
-        if (gameTimer <= 0) {
-          gameActive = false;
-          state.coins += gameScore;
-          save();
-          showToast(`Заработано: +${gameScore} 🪙`);
-        }
+        gctx.fillStyle = '#ec4899';
+        gctx.fillRect(basketX, gameCanvas.height - 54, 110, 24);
+
+        gctx.fillStyle = '#ffd166';
+        drops.forEach((d) => {
+          gctx.beginPath(); gctx.arc(d.x, d.y, 14, 0, Math.PI * 2); gctx.fill();
+        });
+
+        gctx.fillStyle = '#fff';
+        gctx.font = 'bold 20px system-ui';
+        gctx.fillText(`Монетки: +${gameScore}   Время: ${Math.max(0, gameTimer).toFixed(1)}с`, 20, 36);
       }
 
-      ctx.fillStyle = '#7c5cff';
-      ctx.fillRect(basketX, canvas.height - 44, 84, 20);
-
-      ctx.fillStyle = '#ffd166';
-      drops.forEach((d) => {
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, 12, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 18px system-ui';
-      ctx.fillText(`Очки: +${gameScore} 🪙   Время: ${Math.max(0, gameTimer).toFixed(1)}с`, 18, 32);
-
-      if (!gameActive) {
-        ctx.fillStyle = 'rgba(0,0,0,0.65)';
-        ctx.fillRect(140, 120, 440, 130);
-        ctx.fillStyle = '#fff';
-        ctx.textAlign = 'center';
-        ctx.fillText(`Раунд окончен! Награда: +${gameScore} 🪙`, canvas.width / 2, 175);
-        ctx.font = '14px system-ui';
-        ctx.fillText('Нажми вкладку «Мини-игра» для нового раунда', canvas.width / 2, 212);
-        ctx.textAlign = 'left';
-      }
-    }
-
-    document.querySelectorAll('[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => setMode(btn.dataset.mode));
-    });
-    document.getElementById('btnInteract').addEventListener('click', interact);
-
-    const bindHold = (id, dir) => {
-      const el = document.getElementById(id);
-      const down = (e) => { e.preventDefault(); moveDir = dir; };
-      const up = () => { if (moveDir === dir) moveDir = 0; };
-      el.addEventListener('pointerdown', down);
-      el.addEventListener('touchstart', down, { passive: false });
-      window.addEventListener('pointerup', up);
-      window.addEventListener('touchend', up);
-      el.addEventListener('pointercancel', up);
-    };
-    bindHold('btnLeft', -1);
-    bindHold('btnRight', 1);
-
-    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-    let prev = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.05, (now - prev) / 1000);
-      prev = now;
-
-      if (mode === 'street') {
-        const dir = moveDir || (keys['ArrowLeft'] || keys['KeyA'] ? -1 : keys['ArrowRight'] || keys['KeyD'] ? 1 : 0);
-        playerX = Math.max(30, Math.min(canvas.width - 30, playerX + dir * 210 * dt));
-        drawStreet();
-      } else if (mode === 'game') {
-        drawMiniGame(dt);
-      }
       requestAnimationFrame(loop);
     }
 
     save();
-    drawStreet();
+    applyAppearance();
     requestAnimationFrame(loop);
   </script>
 </body>
