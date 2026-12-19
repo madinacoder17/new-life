@@ -41,6 +41,7 @@
       background: #333958;
       color: #fff;
       font-size: 14px;
+      touch-action: manipulation;
     }
     button.active { background: #7c5cff; }
     button:disabled { opacity: 0.5; cursor: default; }
@@ -58,7 +59,7 @@
       display: none;
       position: absolute;
       inset: 12px;
-      background: rgba(20, 22, 34, 0.94);
+      background: rgba(20, 22, 34, 0.96);
       border-radius: 14px;
       padding: 14px;
       overflow-y: auto;
@@ -66,7 +67,7 @@
     .panel.open { display: block; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
@@ -107,18 +108,32 @@
       opacity: 0;
       transition: opacity 0.2s;
       pointer-events: none;
+      z-index: 50;
     }
     .toast.show { opacity: 1; }
+    #errBox {
+      display: none;
+      width: 100%;
+      max-width: 720px;
+      background: #4c1d24;
+      color: #fecdd3;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
+  <div id="errBox"></div>
+
   <div class="hud">
-    <div class="coins">🪙 <span id="coinCount">0</span></div>
+    <div class="coins">🪙 <span id="coinCount">15</span></div>
     <div class="tabs">
-      <button id="tab-street" class="active" onclick="setMode('street')">Улица</button>
-      <button id="tab-wardrobe" onclick="setMode('wardrobe')">Гардероб</button>
-      <button id="tab-shop" onclick="setMode('shop')">Магазин</button>
-      <button id="tab-game" onclick="setMode('game')">Мини-игра</button>
+      <button type="button" id="tab-street" class="active" data-mode="street">Улица</button>
+      <button type="button" id="tab-wardrobe" data-mode="wardrobe">Гардероб</button>
+      <button type="button" id="tab-shop" data-mode="shop">Магазин</button>
+      <button type="button" id="tab-game" data-mode="game">Мини-игра</button>
     </div>
   </div>
 
@@ -128,7 +143,7 @@
     <div id="panel-wardrobe" class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong>Гардероб</strong>
-        <button onclick="setMode('street')">На улицу</button>
+        <button type="button" data-mode="street">На улицу</button>
       </div>
       <div id="wardrobeGrid" class="grid"></div>
     </div>
@@ -136,21 +151,27 @@
     <div id="panel-shop" class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong>Магазин одежды</strong>
-        <button onclick="setMode('street')">На улицу</button>
+        <button type="button" data-mode="street">На улицу</button>
       </div>
       <div id="shopGrid" class="grid"></div>
     </div>
   </div>
 
   <div class="controls" id="streetControls">
-    <button id="btnLeft">◀</button>
-    <button onclick="interact()">Войти / Играть</button>
-    <button id="btnRight">▶</button>
+    <button type="button" id="btnLeft">◀</button>
+    <button type="button" id="btnInteract">Войти / Играть</button>
+    <button type="button" id="btnRight">▶</button>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
+    window.addEventListener('error', (e) => {
+      const box = document.getElementById('errBox');
+      box.style.display = 'block';
+      box.textContent = 'Ошибка скрипта: ' + (e.message || e);
+    });
+
     const ITEMS = [
       { id: 'basic', name: 'Базовый топ', price: 0, color: '#ff6b6b', hat: null },
       { id: 'hoodie', name: 'Белая зипка', price: 25, color: '#f1f5f9', hat: null },
@@ -159,20 +180,26 @@
       { id: 'star', name: 'Звёздный лук', price: 110, color: '#f59e0b', hat: '#fde68a' }
     ];
 
-    const state = JSON.parse(localStorage.getItem('streetSimState') || 'null') || {
-      coins: 15,
-      owned: ['basic'],
-      equipped: 'basic'
-    };
+    let memoryState = { coins: 15, owned: ['basic'], equipped: 'basic' };
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('streetSimState');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.owned)) return parsed;
+        }
+      } catch (_) {}
+      return memoryState;
+    }
 
+    const state = loadState();
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     let mode = 'street';
     let playerX = 140;
     let moveDir = 0;
-    let keys = {};
+    const keys = {};
 
-    // Mini-game state
     let gameActive = false;
     let gameTimer = 15;
     let gameScore = 0;
@@ -181,7 +208,8 @@
     let lastDrop = 0;
 
     function save() {
-      localStorage.setItem('streetSimState', JSON.stringify(state));
+      memoryState = state;
+      try { localStorage.setItem('streetSimState', JSON.stringify(state)); } catch (_) {}
       document.getElementById('coinCount').textContent = state.coins;
     }
 
@@ -195,8 +223,9 @@
 
     function setMode(next) {
       mode = next;
-      ['street', 'wardrobe', 'shop', 'game'].forEach(m => {
-        document.getElementById('tab-' + m)?.classList.toggle('active', m === next);
+      ['street', 'wardrobe', 'shop', 'game'].forEach((m) => {
+        const tab = document.getElementById('tab-' + m);
+        if (tab) tab.classList.toggle('active', m === next);
       });
       document.getElementById('panel-wardrobe').classList.toggle('open', next === 'wardrobe');
       document.getElementById('panel-shop').classList.toggle('open', next === 'shop');
@@ -211,21 +240,21 @@
     function renderWardrobe() {
       const grid = document.getElementById('wardrobeGrid');
       grid.innerHTML = '';
-      ITEMS.filter(i => state.owned.includes(i.id)).forEach(item => {
+      ITEMS.filter((i) => state.owned.includes(i.id)).forEach((item) => {
         const active = state.equipped === item.id;
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
           <div class="swatch" style="background:${item.color}"></div>
           <div>${item.name}</div>
-          <button ${active ? 'disabled' : ''}>${active ? 'Надето' : 'Надеть'}</button>
+          <button type="button" ${active ? 'disabled' : ''}>${active ? 'Надето' : 'Надеть'}</button>
         `;
-        card.querySelector('button').onclick = () => {
+        card.querySelector('button').addEventListener('click', () => {
           state.equipped = item.id;
           save();
           renderWardrobe();
           showToast('Надето: ' + item.name);
-        };
+        });
         grid.appendChild(card);
       });
     }
@@ -233,7 +262,7 @@
     function renderShop() {
       const grid = document.getElementById('shopGrid');
       grid.innerHTML = '';
-      ITEMS.forEach(item => {
+      ITEMS.forEach((item) => {
         const owned = state.owned.includes(item.id);
         const card = document.createElement('div');
         card.className = 'card';
@@ -241,11 +270,11 @@
           <div class="swatch" style="background:${item.color}"></div>
           <div>${item.name}</div>
           <div>${owned ? 'Куплено' : '🪙 ' + item.price}</div>
-          <button ${owned || state.coins < item.price ? 'disabled' : ''}>
+          <button type="button" ${owned || state.coins < item.price ? 'disabled' : ''}>
             ${owned ? 'В гардеробе' : 'Купить'}
           </button>
         `;
-        card.querySelector('button').onclick = () => {
+        card.querySelector('button').addEventListener('click', () => {
           if (owned || state.coins < item.price) return;
           state.coins -= item.price;
           state.owned.push(item.id);
@@ -253,7 +282,7 @@
           save();
           renderShop();
           showToast('Куплено: ' + item.name);
-        };
+        });
         grid.appendChild(card);
       });
     }
@@ -263,7 +292,7 @@
       gameTimer = 15;
       gameScore = 0;
       drops = [];
-      basketX = canvas.width / 2 - 40;
+      basketX = canvas.width / 2 - 42;
       showToast('Лови монетки 15 секунд!');
     }
 
@@ -274,23 +303,18 @@
     }
 
     function drawCharacter(x, y, outfit) {
-      // legs
       ctx.fillStyle = '#334155';
       ctx.fillRect(x - 14, y - 28, 10, 28);
       ctx.fillRect(x + 4, y - 28, 10, 28);
-      // body
       ctx.fillStyle = outfit.color;
       ctx.fillRect(x - 18, y - 68, 36, 42);
-      // head
       ctx.fillStyle = '#fde2c4';
       ctx.beginPath();
       ctx.arc(x, y - 86, 18, 0, Math.PI * 2);
       ctx.fill();
-      // eyes
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(x - 7, y - 89, 4, 6);
       ctx.fillRect(x + 4, y - 89, 4, 6);
-      // hat / hair accent
       if (outfit.hat) {
         ctx.fillStyle = outfit.hat;
         ctx.fillRect(x - 19, y - 106, 38, 10);
@@ -298,7 +322,6 @@
     }
 
     function drawStreet() {
-      // sky & ground
       ctx.fillStyle = '#87ceeb';
       ctx.fillRect(0, 0, canvas.width, 290);
       ctx.fillStyle = '#475569';
@@ -306,13 +329,12 @@
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(0, 280, canvas.width, 16);
 
-      // buildings
       const zones = [
         { x: 60, w: 150, color: '#a855f7', label: 'ГАРДЕРОБ' },
         { x: 285, w: 160, color: '#ec4899', label: 'МАГАЗИН' },
         { x: 515, w: 150, color: '#0ea5e9', label: 'АРКАДА' }
       ];
-      zones.forEach(z => {
+      zones.forEach((z) => {
         ctx.fillStyle = z.color;
         ctx.fillRect(z.x, 120, z.w, 160);
         ctx.fillStyle = '#fff';
@@ -322,7 +344,7 @@
         ctx.fillRect(z.x + z.w / 2 - 22, 205, 44, 75);
       });
 
-      const outfit = ITEMS.find(i => i.id === state.equipped) || ITEMS[0];
+      const outfit = ITEMS.find((i) => i.id === state.equipped) || ITEMS[0];
       drawCharacter(playerX, 300, outfit);
     }
 
@@ -360,13 +382,11 @@
         }
       }
 
-      // basket
       ctx.fillStyle = '#7c5cff';
       ctx.fillRect(basketX, canvas.height - 44, 84, 20);
 
-      // coins
       ctx.fillStyle = '#ffd166';
-      drops.forEach(d => {
+      drops.forEach((d) => {
         ctx.beginPath();
         ctx.arc(d.x, d.y, 12, 0, Math.PI * 2);
         ctx.fill();
@@ -388,6 +408,27 @@
       }
     }
 
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+    document.getElementById('btnInteract').addEventListener('click', interact);
+
+    const bindHold = (id, dir) => {
+      const el = document.getElementById(id);
+      const down = (e) => { e.preventDefault(); moveDir = dir; };
+      const up = () => { if (moveDir === dir) moveDir = 0; };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('touchstart', down, { passive: false });
+      window.addEventListener('pointerup', up);
+      window.addEventListener('touchend', up);
+      el.addEventListener('pointercancel', up);
+    };
+    bindHold('btnLeft', -1);
+    bindHold('btnRight', 1);
+
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
     let prev = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, (now - prev) / 1000);
@@ -403,7 +444,9 @@
       requestAnimationFrame(loop);
     }
 
-    const bindHold = (id, dir) => {
-      const el = document.getElementById(id);
-      const down = () => moveDir = dir;
-      
+    save();
+    drawStreet();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
